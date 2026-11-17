@@ -38,7 +38,7 @@ public class MainActivity extends AppCompatActivity {
 
     private final List<BorrowItem> allItems = new ArrayList<>();
     private final List<BorrowItem> filteredItems = new ArrayList<>();
-    private String currentFilter = "ALL"; // "ALL", "LENT", "BORROWED"
+    private String currentFilter = "ALL"; // "ALL", "LENT", "BORROWED", "HISTORY"
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -68,8 +68,10 @@ public class MainActivity extends AppCompatActivity {
             public void onToggleReturn(BorrowItem item) {
                 if ("ACTIVE".equals(item.getStatus())) {
                     item.setStatus("RETURNED");
+                    Toast.makeText(MainActivity.this, "Moved to History", Toast.LENGTH_SHORT).show();
                 } else {
                     item.setStatus("ACTIVE");
+                    Toast.makeText(MainActivity.this, "Restored to Active", Toast.LENGTH_SHORT).show();
                 }
                 applyFilter();
             }
@@ -96,6 +98,8 @@ public class MainActivity extends AppCompatActivity {
                 currentFilter = "LENT";
             } else if (checkedIds.contains(R.id.chipBorrowed)) {
                 currentFilter = "BORROWED";
+            } else if (checkedIds.contains(R.id.chipHistory)) {
+                currentFilter = "HISTORY";
             } else {
                 currentFilter = "ALL";
             }
@@ -181,13 +185,24 @@ public class MainActivity extends AppCompatActivity {
     private void applyFilter() {
         filteredItems.clear();
         for (BorrowItem item : allItems) {
-            if ("ALL".equals(currentFilter) || currentFilter.equals(item.getType())) {
-                filteredItems.add(item);
+            boolean isReturned = "RETURNED".equals(item.getStatus());
+
+            if ("HISTORY".equals(currentFilter)) {
+                if (isReturned) {
+                    filteredItems.add(item);
+                }
+            } else {
+                if (!isReturned && ("ALL".equals(currentFilter) || currentFilter.equals(item.getType()))) {
+                    filteredItems.add(item);
+                }
             }
         }
         adapter.notifyDataSetChanged();
 
         if (filteredItems.isEmpty()) {
+            tvEmptyState.setText("HISTORY".equals(currentFilter)
+                    ? "No returned items in history yet."
+                    : "No active items yet.\nTap + below to track an item!");
             tvEmptyState.setVisibility(View.VISIBLE);
             rvItems.setVisibility(View.GONE);
         } else {

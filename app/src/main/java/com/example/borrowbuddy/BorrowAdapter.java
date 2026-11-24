@@ -2,6 +2,7 @@ package com.example.borrowbuddy;
 
 import android.graphics.Color;
 import android.graphics.Paint;
+import android.text.TextUtils;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -18,6 +19,7 @@ public class BorrowAdapter extends RecyclerView.Adapter<BorrowAdapter.ViewHolder
 
     public interface OnItemActionListener {
         void onToggleReturn(BorrowItem item);
+        void onEdit(BorrowItem item);
         void onDelete(BorrowItem item);
     }
 
@@ -43,7 +45,13 @@ public class BorrowAdapter extends RecyclerView.Adapter<BorrowAdapter.ViewHolder
         holder.tvItemName.setText(item.getItemName());
         holder.tvDueDate.setText("Due: " + item.getDueDate());
 
-        // Style LENT vs BORROWED badge
+        if (!TextUtils.isEmpty(item.getNotes())) {
+            holder.tvNotes.setVisibility(View.VISIBLE);
+            holder.tvNotes.setText("Note: " + item.getNotes());
+        } else {
+            holder.tvNotes.setVisibility(View.GONE);
+        }
+
         if ("LENT".equals(item.getType())) {
             holder.tvItemType.setText("LENT");
             holder.tvItemType.setBackgroundColor(Color.parseColor("#E3F2FD"));
@@ -56,7 +64,6 @@ public class BorrowAdapter extends RecyclerView.Adapter<BorrowAdapter.ViewHolder
             holder.tvPersonName.setText("From: " + item.getPersonName());
         }
 
-        // Style ACTIVE vs RETURNED state
         boolean isReturned = "RETURNED".equals(item.getStatus());
         holder.tvItemStatus.setText(item.getStatus());
         holder.tvItemStatus.setTextColor(isReturned ? Color.parseColor("#2E7D32") : Color.parseColor("#C62828"));
@@ -71,7 +78,9 @@ public class BorrowAdapter extends RecyclerView.Adapter<BorrowAdapter.ViewHolder
         }
 
         holder.btnToggleReturn.setOnClickListener(v -> listener.onToggleReturn(item));
+        holder.btnEditItem.setOnClickListener(v -> listener.onEdit(item));
         holder.btnDeleteItem.setOnClickListener(v -> listener.onDelete(item));
+        holder.itemView.setOnClickListener(v -> listener.onEdit(item));
     }
 
     @Override
@@ -80,9 +89,9 @@ public class BorrowAdapter extends RecyclerView.Adapter<BorrowAdapter.ViewHolder
     }
 
     static class ViewHolder extends RecyclerView.ViewHolder {
-        TextView tvItemType, tvItemStatus, tvItemName, tvPersonName, tvDueDate;
+        TextView tvItemType, tvItemStatus, tvItemName, tvPersonName, tvDueDate, tvNotes;
         Button btnToggleReturn;
-        ImageButton btnDeleteItem;
+        ImageButton btnEditItem, btnDeleteItem;
 
         ViewHolder(@NonNull View itemView) {
             super(itemView);
@@ -91,7 +100,9 @@ public class BorrowAdapter extends RecyclerView.Adapter<BorrowAdapter.ViewHolder
             tvItemName = itemView.findViewById(R.id.tvItemName);
             tvPersonName = itemView.findViewById(R.id.tvPersonName);
             tvDueDate = itemView.findViewById(R.id.tvDueDate);
+            tvNotes = itemView.findViewById(R.id.tvNotes);
             btnToggleReturn = itemView.findViewById(R.id.btnToggleReturn);
+            btnEditItem = itemView.findViewById(R.id.btnEditItem);
             btnDeleteItem = itemView.findViewById(R.id.btnDeleteItem);
         }
     }

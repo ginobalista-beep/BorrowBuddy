@@ -11,6 +11,7 @@ import android.widget.RadioButton;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import androidx.annotation.Nullable;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.recyclerview.widget.LinearLayoutManager;
@@ -21,6 +22,9 @@ import com.google.android.material.floatingactionbutton.FloatingActionButton;
 import com.google.android.material.textfield.TextInputEditText;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
+import com.google.firebase.firestore.CollectionReference;
+import com.google.firebase.firestore.FirebaseFirestore;
+import com.google.firebase.firestore.QueryDocumentSnapshot;
 
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
@@ -32,6 +36,7 @@ import java.util.UUID;
 public class MainActivity extends AppCompatActivity {
 
     private FirebaseAuth mAuth;
+    private CollectionReference itemsRef;
     private TextView tvUserEmail, tvEmptyState;
     private RecyclerView rvItems;
     private BorrowAdapter adapter;
@@ -52,6 +57,12 @@ public class MainActivity extends AppCompatActivity {
             return;
         }
 
+        // Cloud Firestore path: users/{userId}/items
+        itemsRef = FirebaseFirestore.getInstance()
+                .collection("users")
+                .document(user.getUid())
+                .collection("items");
+
         tvUserEmail = findViewById(R.id.tvUserEmail);
         tvEmptyState = findViewById(R.id.tvEmptyState);
         rvItems = findViewById(R.id.rvItems);
@@ -61,19 +72,19 @@ public class MainActivity extends AppCompatActivity {
 
         tvUserEmail.setText(user.getEmail());
 
-        // Setup RecyclerView
         rvItems.setLayoutManager(new LinearLayoutManager(this));
         adapter = new BorrowAdapter(filteredItems, new BorrowAdapter.OnItemActionListener() {
             @Override
             public void onToggleReturn(BorrowItem item) {
-                if ("ACTIVE".equals(item.getStatus())) {
-                    item.setStatus("RETURNED");
-                    Toast.makeText(MainActivity.this, "Moved to History", Toast.LENGTH_SHORT).show();
-                } else {
-                    item.setStatus("ACTIVE");
-                    Toast.makeText(MainActivity.this, "Restored to Active", Toast.LENGTH_SHORT).show();
-                }
-                applyFilter();
+                String newStatus = "ACTIVE".equals(item.getStatus()) ? "RETURNED" : "ACTIVE";
+                itemsRef.document(item.getId()).update("status", newStatus);
+                String msg = "RETURNED".equals(newStatus) ? "Moved to History" : "Restored to Active";
+                Toast.makeText(MainActivity.this, msg, Toast.LENGTH_SHORT).show();
+            }
+
+            @Override
+            public void onEdit(BorrowItem item) {
+                showItemDialog(item);
             }
 
             @Override
@@ -82,8 +93,7 @@ public class MainActivity extends AppCompatActivity {
                         .setTitle("Delete Item")
                         .setMessage("Remove \"" + item.getItemName() + "\" from your list?")
                         .setPositiveButton("Delete", (dialog, which) -> {
-                            allItems.remove(item);
-                            applyFilter();
+                            itemsRef.document(item.getId()).delete();
                             Toast.makeText(MainActivity.this, "Item deleted", Toast.LENGTH_SHORT).show();
                         })
                         .setNegativeButton("Cancel", null)
@@ -92,7 +102,6 @@ public class MainActivity extends AppCompatActivity {
         });
         rvItems.setAdapter(adapter);
 
-        // Filter Chips
         chipGroupFilter.setOnCheckedStateChangeListener((group, checkedIds) -> {
             if (checkedIds.contains(R.id.chipLent)) {
                 currentFilter = "LENT";
@@ -106,27 +115,56 @@ public class MainActivity extends AppCompatActivity {
             applyFilter();
         });
 
-        // Add Item Button
-        fabAddItem.setOnClickListener(v -> showAddItemDialog());
+        fabAddItem.setOnClickListener(v -> showItemDialog(null));
 
-        // Logout Button
         btnLogout.setOnClickListener(v -> {
             mAuth.signOut();
             goToLogin();
         });
 
-        applyFilter();
+        listenForItems();
     }
 
-    private void showAddItemDialog() {
+    private void listenForItems() {
+        itemsRef.addSnapshotListener((value, error) -> {
+            if (error != null) {
+                Toast.makeText(MainActivity.this, "Firestore error: " + error.getMessage(), Toast.LENGTH_SHORT).show();
+                return;
+            }
+            if (value != null) {
+                allItems.clear();
+                for (QueryDocumentSnapshot doc : value) {
+                    BorrowItem item = doc.toObject(BorrowItem.class);
+                    allItems.add(item);
+                }
+                applyFilter();
+            }
+        });
+    }
+
+    private void showItemDialog(@Nullable BorrowItem existingItem) {
+        boolean isEditMode = (existingItem != null);
         View dialogView = LayoutInflater.from(this).inflate(R.layout.dialog_add_item, null);
 
         RadioButton rbLent = dialogView.findViewById(R.id.rbLent);
+        RadioButton rbBorrowed = dialogView.findViewById(R.id.rbBorrowed);
         TextInputEditText etItemName = dialogView.findViewById(R.id.etItemName);
         TextInputEditText etPersonName = dialogView.findViewById(R.id.etPersonName);
         TextInputEditText etDueDate = dialogView.findViewById(R.id.etDueDate);
+        TextInputEditText etNotes = dialogView.findViewById(R.id.etNotes);
 
-        // Date Picker on Due Date field
+        if (isEditMode) {
+            if ("BORROWED".equals(existingItem.getType())) {
+                rbBorrowed.setChecked(true);
+            } else {
+                rbLent.setChecked(true);
+            }
+            etItemName.setText(existingItem.getItemName());
+            etPersonName.setText(existingItem.getPersonName());
+            etDueDate.setText(existingItem.getDueDate());
+            etNotes.setText(existingItem.getNotes());
+        }
+
         Calendar calendar = Calendar.getInstance();
         etDueDate.setOnClickListener(v -> {
             new DatePickerDialog(
@@ -143,9 +181,9 @@ public class MainActivity extends AppCompatActivity {
         });
 
         AlertDialog dialog = new AlertDialog.Builder(this)
-                .setTitle("Track New Item")
+                .setTitle(isEditMode ? "Edit Item" : "Track New Item")
                 .setView(dialogView)
-                .setPositiveButton("Save", null)
+                .setPositiveButton(isEditMode ? "Update" : "Save", null)
                 .setNegativeButton("Cancel", null)
                 .create();
 
@@ -155,6 +193,7 @@ public class MainActivity extends AppCompatActivity {
                 String itemName = etItemName.getText() != null ? etItemName.getText().toString().trim() : "";
                 String personName = etPersonName.getText() != null ? etPersonName.getText().toString().trim() : "";
                 String dueDate = etDueDate.getText() != null ? etDueDate.getText().toString().trim() : "";
+                String notes = etNotes.getText() != null ? etNotes.getText().toString().trim() : "";
                 String type = rbLent.isChecked() ? "LENT" : "BORROWED";
 
                 if (TextUtils.isEmpty(itemName)) {
@@ -170,11 +209,16 @@ public class MainActivity extends AppCompatActivity {
                     return;
                 }
 
-                String id = UUID.randomUUID().toString();
-                BorrowItem newItem = new BorrowItem(id, itemName, personName, type, dueDate, "ACTIVE");
-                allItems.add(0, newItem);
-                applyFilter();
-                Toast.makeText(MainActivity.this, "Item added!", Toast.LENGTH_SHORT).show();
+                String id = isEditMode ? existingItem.getId() : UUID.randomUUID().toString();
+                String status = isEditMode ? existingItem.getStatus() : "ACTIVE";
+
+                BorrowItem itemToSave = new BorrowItem(id, itemName, personName, type, dueDate, notes, status);
+
+                itemsRef.document(id).set(itemToSave)
+                        .addOnFailureListener(e ->
+                                Toast.makeText(MainActivity.this, "Cloud sync failed: " + e.getMessage(), Toast.LENGTH_LONG).show());
+
+                Toast.makeText(MainActivity.this, isEditMode ? "Item updated!" : "Item added!", Toast.LENGTH_SHORT).show();
                 dialog.dismiss();
             });
         });

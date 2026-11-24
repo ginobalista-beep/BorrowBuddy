@@ -6,17 +6,19 @@ public class BorrowItem {
     private String personName;
     private String type;       // "LENT" or "BORROWED"
     private String dueDate;
+    private String notes;
     private String status;     // "ACTIVE" or "RETURNED"
 
     public BorrowItem() {
     }
 
-    public BorrowItem(String id, String itemName, String personName, String type, String dueDate, String status) {
+    public BorrowItem(String id, String itemName, String personName, String type, String dueDate, String notes, String status) {
         this.id = id;
         this.itemName = itemName;
         this.personName = personName;
         this.type = type;
         this.dueDate = dueDate;
+        this.notes = notes;
         this.status = status;
     }
 
@@ -34,6 +36,9 @@ public class BorrowItem {
 
     public String getDueDate() { return dueDate; }
     public void setDueDate(String dueDate) { this.dueDate = dueDate; }
+
+    public String getNotes() { return notes; }
+    public void setNotes(String notes) { this.notes = notes; }
 
     public String getStatus() { return status; }
     public void setStatus(String status) { this.status = status; }

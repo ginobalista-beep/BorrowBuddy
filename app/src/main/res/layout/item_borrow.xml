@@ -75,6 +75,16 @@
                 android:layout_marginTop="2dp"
                 android:text="Due Date"
                 android:textSize="12sp" />
+
+            <TextView
+                android:id="@+id/tvNotes"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:text="Notes"
+                android:textSize="12sp"
+                android:textStyle="italic"
+                android:visibility="gone" />
         </LinearLayout>
 
         <Button
@@ -82,12 +92,22 @@
             style="@style/Widget.MaterialComponents.Button.TextButton"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:minWidth="0dp"
+            android:paddingHorizontal="8dp"
             android:text="Return" />
 
         <ImageButton
+            android:id="@+id/btnEditItem"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="Edit Item"
+            android:src="@android:drawable/ic_menu_edit" />
+
+        <ImageButton
             android:id="@+id/btnDeleteItem"
-            android:layout_width="48dp"
-            android:layout_height="48dp"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
             android:background="?attr/selectableItemBackgroundBorderless"
             android:contentDescription="Delete Item"
             android:src="@android:drawable/ic_menu_delete" />

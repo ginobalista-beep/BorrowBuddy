@@ -19,6 +19,13 @@
             android:orientation="horizontal"
             android:paddingBottom="12dp">
 
+            <ImageView
+                android:layout_width="36dp"
+                android:layout_height="36dp"
+                android:layout_marginEnd="10dp"
+                android:contentDescription="BorrowBuddy Logo"
+                android:src="@drawable/ic_borrow_buddy" />
+
             <LinearLayout
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"

@@ -68,8 +68,11 @@ public class RegisterActivity extends AppCompatActivity {
                     btnRegister.setEnabled(true);
 
                     if (task.isSuccessful()) {
-                        Toast.makeText(RegisterActivity.this, "Account created!", Toast.LENGTH_SHORT).show();
-                        Intent intent = new Intent(RegisterActivity.this, MainActivity.class);
+                        // Sign out immediately so LoginActivity doesn't auto-redirect to MainActivity
+                        mAuth.signOut();
+
+                        Toast.makeText(RegisterActivity.this, "Account created! Please log in.", Toast.LENGTH_SHORT).show();
+                        Intent intent = new Intent(RegisterActivity.this, LoginActivity.class);
                         intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
                         startActivity(intent);
                         finish();
